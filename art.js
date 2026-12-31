@@ -1,0 +1,74 @@
+/* 겹겹이 흐르는 배경. 그릴 수 없는 기기에서는 style.css 의 색 배경이 그대로 보인다. */
+{
+  const canvas = document.getElementById('art');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const VERT = `#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
+  const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 size,aim;uniform float t;out vec4 o;
+float field(vec2 p){
+  vec2 q=p;
+  q+=.55*vec2(sin(q.y*1.7+t*.21),cos(q.x*1.5-t*.17));
+  q+=.32*vec2(sin(q.y*2.9-t*.13+1.3),cos(q.x*2.6+t*.19+.7));
+  q+=.14*vec2(sin(q.y*5.3+t*.11),cos(q.x*4.7-t*.15));
+  return .5+.5*sin(q.x*1.35+q.y*1.1+t*.08);
+}
+vec3 ramp(float x){
+  vec3 c=mix(vec3(.040,.020,.034),vec3(.20,.022,.075),smoothstep(0.,.22,x));
+  c=mix(c,vec3(.56,.035,.095),smoothstep(.18,.42,x));
+  c=mix(c,vec3(.93,.17,.085),smoothstep(.38,.64,x));
+  c=mix(c,vec3(1.,.47,.24),smoothstep(.6,.82,x));
+  return mix(c,vec3(1.,.80,.62),smoothstep(.8,1.,x));
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/size;
+  float wide=size.x/size.y;
+  vec2 p=(uv-.5)*vec2(min(wide,1.9),1.)*2.1+aim*.12;
+  float lift=smoothstep(.12,.98,uv.y*.86+uv.x*.2);
+  float h=field(p)*(.28+.62*lift)+.16*lift;
+  const float N=11.;
+  float n=h*N,k=floor(n),f=n-k,w=fwidth(n);
+  vec3 low=ramp(k/N),up=ramp((k+1.)/N);
+  vec3 c=low*(1.+.22*(1.-f));                       // 겹마다 위쪽이 살짝 밝다
+  c*=1.-.62*smoothstep(.45,1.,f);                    // 위 겹이 드리우는 그림자
+  c+=low*.75*(1.-smoothstep(0.,max(.055,w*1.5),f));  // 빛을 받은 가장자리
+  c=mix(c,up,smoothstep(1.-w,1.,f)*.6);
+  c*=mix(.2,1.,smoothstep(.22,.74,uv.y));            // 글자가 놓이는 아래는 어둡게
+  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
+  o=vec4(c,1.);
+}`;
+  const make = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  const prog = gl && gl.createProgram();
+  if (gl) { gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); }
+  if (gl && gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    gl.useProgram(prog);
+    const at = (n) => gl.getUniformLocation(prog, n), uSize = at('size'), uAim = at('aim'), uT = at('t');
+    const aim = [0, 0], want = [0, 0];
+    let last = 0, clock = 21, timer = 0;
+    const draw = () => {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(uSize, canvas.width, canvas.height); gl.uniform2f(uAim, aim[0], aim[1]); gl.uniform1f(uT, clock);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const fit = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.6e6 / Math.max(1, w * h)));
+      canvas.width = Math.max(1, Math.round(w * s)); canvas.height = Math.max(1, Math.round(h * s)); draw();
+    };
+    const step = (now) => {
+      timer = requestAnimationFrame(step);
+      if (now - last < 30) return;
+      const d = Math.min(now - last, 100) / 1000; last = now; clock += d;
+      for (const i of [0, 1]) aim[i] += (want[i] - aim[i]) * Math.min(1, d * 2);
+      draw();
+    };
+    const run = () => { cancelAnimationFrame(timer); if (!still.matches && !document.hidden) { last = performance.now(); timer = requestAnimationFrame(step); } };
+    addEventListener('pointermove', (e) => { want[0] = e.clientX / innerWidth * 2 - 1; want[1] = 1 - e.clientY / innerHeight * 2; }, { passive: true });
+    addEventListener('resize', fit);
+    document.addEventListener('visibilitychange', run);
+    still.addEventListener('change', run);
+    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(timer); canvas.hidden = true; });
+    fit(); run(); canvas.classList.add('on');
+  }
+}
