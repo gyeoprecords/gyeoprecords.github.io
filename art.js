@@ -7,7 +7,7 @@
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
   const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 size,aim;uniform float t,edge;out vec4 o;
+uniform vec2 size,aim;uniform float t,edge;uniform vec3 pal[6];out vec4 o;
 float field(vec2 p){
   vec2 q=p;
   q+=.55*vec2(sin(q.y*1.7+t*.21),cos(q.x*1.5-t*.17));
@@ -16,11 +16,11 @@ float field(vec2 p){
   return .5+.5*sin(q.x*1.35+q.y*1.1+t*.08);
 }
 vec3 ramp(float x){
-  vec3 c=mix(vec3(.040,.020,.034),vec3(.20,.022,.075),smoothstep(0.,.22,x));
-  c=mix(c,vec3(.56,.035,.095),smoothstep(.18,.42,x));
-  c=mix(c,vec3(.93,.17,.085),smoothstep(.38,.64,x));
-  c=mix(c,vec3(1.,.47,.24),smoothstep(.6,.82,x));
-  return mix(c,vec3(1.,.80,.62),smoothstep(.8,1.,x));
+  vec3 c=mix(pal[0],pal[1],smoothstep(0.,.22,x));
+  c=mix(c,pal[2],smoothstep(.18,.42,x));
+  c=mix(c,pal[3],smoothstep(.38,.64,x));
+  c=mix(c,pal[4],smoothstep(.6,.82,x));
+  return mix(c,pal[5],smoothstep(.8,1.,x));
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/size;
@@ -40,8 +40,22 @@ void main(){
   c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
   o=vec4(c,1.);
 }`;
+  // 배경 색: 어두운 층부터 밝은 층까지 여섯 색씩. 적힌 순서대로 돌고 처음으로 돌아온다
+  const COLORS = [
+    [[.040, .020, .034], [.20, .022, .075], [.56, .035, .095], [.93, .17, .085], [1, .47, .24], [1, .80, .62]],   // 빨강
+    [[.035, .018, .050], [.15, .025, .17], [.40, .04, .42], [.74, .14, .72], [.93, .45, .86], [1, .80, .93]],     // 보라
+    [[.016, .022, .050], [.03, .05, .22], [.04, .12, .56], [.08, .30, .95], [.32, .62, 1], [.76, .90, 1]],        // 파랑
+    [[.012, .030, .036], [.01, .10, .13], [.01, .26, .30], [.03, .55, .56], [.30, .82, .74], [.80, .98, .88]],    // 청록
+    [[.040, .025, .014], [.17, .07, .015], [.44, .17, .02], [.85, .40, .04], [1, .68, .24], [1, .90, .64]],       // 금빛
+  ];
+  const START = 21, HOLD = 5, FADE = 5;   // 한 색으로 머무는 초, 다음 색으로 물드는 초
+  const palette = (sec) => {
+    const u = sec / (HOLD + FADE), i = Math.floor(u), x = Math.max(0, ((u - i) * (HOLD + FADE) - HOLD) / FADE), k = x * x * (3 - 2 * x);
+    const a = COLORS[i % COLORS.length], b = COLORS[(i + 1) % COLORS.length];
+    return new Float32Array(a.flatMap((c, n) => c.map((v, m) => v + (b[n][m] - v) * k)));
+  };
   const make = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
-  let at = null, last = 0, clock = 21, timer = 0, edge = .5;
+  let at = null, last = 0, clock = START, timer = 0, edge = .5;
   const aim = [0, 0], want = [0, 0];
   // 그림판을 준비한다. 사파리는 다른 앱에 다녀오면 그림판을 비울 때가 있어 다시 부를 수 있게 둔다
   const setup = () => {
@@ -55,12 +69,12 @@ void main(){
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    at = { size: gl.getUniformLocation(prog, 'size'), aim: gl.getUniformLocation(prog, 'aim'), t: gl.getUniformLocation(prog, 't'), edge: gl.getUniformLocation(prog, 'edge') };
+    at = { size: gl.getUniformLocation(prog, 'size'), aim: gl.getUniformLocation(prog, 'aim'), t: gl.getUniformLocation(prog, 't'), edge: gl.getUniformLocation(prog, 'edge'), pal: gl.getUniformLocation(prog, 'pal') };
   };
   const draw = () => {
     if (!at) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(at.size, canvas.width, canvas.height); gl.uniform2f(at.aim, aim[0], aim[1]); gl.uniform1f(at.t, clock); gl.uniform1f(at.edge, edge);
+    gl.uniform2f(at.size, canvas.width, canvas.height); gl.uniform2f(at.aim, aim[0], aim[1]); gl.uniform1f(at.t, clock); gl.uniform1f(at.edge, edge); gl.uniform3fv(at.pal, palette(clock - START));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const fit = () => {
