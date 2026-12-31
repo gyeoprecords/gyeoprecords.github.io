@@ -11,9 +11,12 @@ footer a { display: inline-block; padding: 10px 0; color: var(--soft); text-deco
 footer a:hover { color: var(--ivory); text-decoration: underline; }
 
 .home { position: relative; background: radial-gradient(90% 80% at 85% 0, #ff7a45, #d32a1a 35%, #5a0a1c 65%, var(--black) 100%); }
+/* 배경을 그릴 수 없는 기기: 색 배경이 대신 천천히 움직인다 */
+.home.flat { background-size: 170% 170%; animation: drift 24s ease-in-out infinite alternate; }
+@keyframes drift { from { background-position: 100% 0; } to { background-position: 20% 45%; } }
 #art { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s; }
 #art.on { opacity: 1; }
-.home main { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(24px, 3vw, 48px) clamp(20px, 3vw, 48px) 0; }
+.home main { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(24px, 3vw, 48px) clamp(20px, 3vw, 48px) 13vh; }
 .home footer { position: relative; text-align: right; }
 .top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 48px; align-items: end; }
 .line { margin: 0; font-size: clamp(24px, min(3.3vw, 6vh), 54px); font-weight: 600; line-height: 1.14; letter-spacing: -.025em; }
@@ -24,6 +27,7 @@ footer a:hover { color: var(--ivory); text-decoration: underline; }
 @media (max-width: 720px) {
   .top { grid-template-columns: minmax(0, 1fr); }
   .words { justify-self: start; font-size: 16px; }
+  .home main { padding-bottom: 14vh; }
   .home h1 { font-size: min(25vw, 19vh); line-height: .88; }
   .home h1 span { display: block; }
   .home footer { text-align: left; padding-top: 8px; }
@@ -38,4 +42,4 @@ h2 { font-size: 22px; line-height: 1.4; letter-spacing: -.02em; margin: 44px 0 8
 main ul, body:not(.home) main p { margin: 8px 0; }
 main ul { padding-left: 22px; }
 .soft { color: var(--soft); }
-@media (prefers-reduced-motion: reduce) { #art { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #art { transition: none; } .home.flat { animation: none; } }
