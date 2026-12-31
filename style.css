@@ -15,16 +15,16 @@ footer a:hover { color: var(--ivory); text-decoration: underline; }
 #art.on { opacity: 1; }
 .home main { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(24px, 3vw, 48px) clamp(20px, 3vw, 48px) 0; }
 .home footer { position: relative; text-align: right; }
-.top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 48px; align-items: end; margin-top: 38vh; }
-.line { margin: 0; font-size: clamp(26px, 3.3vw, 54px); font-weight: 600; line-height: 1.14; letter-spacing: -.025em; }
+.top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 48px; align-items: end; }
+.line { margin: 0; font-size: clamp(24px, min(3.3vw, 6vh), 54px); font-weight: 600; line-height: 1.14; letter-spacing: -.025em; }
 .words { justify-self: end; max-width: 27em; }
 .words p { margin: 0; }
 .words p + p { margin-top: 4px; }
-.home h1 { margin: clamp(18px, 3vh, 36px) 0 0 -.055em; font-size: 13.6vw; font-weight: 900; line-height: .98; letter-spacing: -.055em; white-space: nowrap; }
+.home h1 { margin: clamp(18px, 3vh, 36px) 0 0 -.055em; font-size: min(13.6vw, 34vh); font-weight: 900; line-height: .98; letter-spacing: -.055em; white-space: nowrap; }
 @media (max-width: 720px) {
-  .top { grid-template-columns: minmax(0, 1fr); margin-top: 30vh; }
+  .top { grid-template-columns: minmax(0, 1fr); }
   .words { justify-self: start; font-size: 16px; }
-  .home h1 { font-size: 25vw; line-height: .88; }
+  .home h1 { font-size: min(25vw, 19vh); line-height: .88; }
   .home h1 span { display: block; }
   .home footer { text-align: left; padding-top: 8px; }
 }
